@@ -95,13 +95,30 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p decompile-result/sources decompile-result/smali decompile-result/resources reports
-          jadx -d "$RUNNER_TEMP/chatbot-jadx" "$APK_PATH" --show-bad-code
-          apktool d -f "$APK_PATH" -o "$RUNNER_TEMP/chatbot-apktool"
+          set +e
+          jadx -d "$RUNNER_TEMP/chatbot-jadx" "$APK_PATH" --show-bad-code 2>&1 | tee reports/JADX-LOG.txt
+          JADX_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ ! -d "$RUNNER_TEMP/chatbot-jadx/sources" ]; then
+            echo "JADX produced no source directory (exit $JADX_STATUS)" | tee reports/decompile-warning.txt
+            exit 1
+          fi
+
+          set +e
+          apktool d -f "$APK_PATH" -o "$RUNNER_TEMP/chatbot-apktool" > reports/APKTOOL-LOG.txt 2>&1
+          APKTOOL_STATUS=$?
+          set -e
+          if [ ! -f "$RUNNER_TEMP/chatbot-apktool/AndroidManifest.xml" ]; then
+            echo "APKTool produced no decoded manifest (exit $APKTOOL_STATUS)" | tee -a reports/decompile-warning.txt
+            cat reports/APKTOOL-LOG.txt
+            exit 1
+          fi
 
           if [ -d "$RUNNER_TEMP/chatbot-jadx/sources/com/flow/mobile" ]; then
             cp -a "$RUNNER_TEMP/chatbot-jadx/sources/com/flow/mobile" decompile-result/sources/
           else
-            echo "JADX did not emit the expected com/flow/mobile package" | tee reports/decompile-warning.txt
+            cp -a "$RUNNER_TEMP/chatbot-jadx/sources/." decompile-result/sources/
+            echo "JADX used a different package output layout; copied the full reconstructed source tree" | tee reports/decompile-warning.txt
           fi
 
           if [ -d "$RUNNER_TEMP/chatbot-jadx/resources" ]; then
@@ -109,7 +126,8 @@ jobs:
           fi
 
           cp "$RUNNER_TEMP/chatbot-apktool/AndroidManifest.xml" decompile-result/
-          cp -a "$RUNNER_TEMP/chatbot-apktool/res/values"* decompile-result/resources/ 2>/dev/null || true
+          [ ! -d "$RUNNER_TEMP/chatbot-apktool/res" ] || cp -a "$RUNNER_TEMP/chatbot-apktool/res" decompile-result/apktool-resources
+          [ ! -d "$RUNNER_TEMP/chatbot-apktool/assets" ] || cp -a "$RUNNER_TEMP/chatbot-apktool/assets" decompile-result/apktool-assets
           for SD in "$RUNNER_TEMP"/chatbot-apktool/smali*; do
             [ -d "$SD/com/flow/mobile" ] || continue
             mkdir -p "decompile-result/smali/$(basename "$SD")"
@@ -122,6 +140,8 @@ jobs:
             echo "Version: 2.2.18 (versionCode 344)"
             echo "minSdk: 24 | targetSdk: 36"
             echo "Original SHA-256: $(cat input/original.sha256)"
+            echo "JADX exit status (0=clean, 3=completed with decompilation errors): $JADX_STATUS"
+            echo "APKTool decode exit status: $APKTOOL_STATUS"
             echo "DEX directories: $(find "$RUNNER_TEMP/chatbot-apktool" -maxdepth 1 -type d -name 'smali*' | wc -l)"
             echo "JADX package source files: $(find decompile-result/sources -type f | wc -l)"
             echo "Smali files: $(find decompile-result/smali -type f -name '*.smali' | wc -l)"
