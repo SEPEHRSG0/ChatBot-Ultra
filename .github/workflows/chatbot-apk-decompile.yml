@@ -87,8 +87,8 @@ jobs:
           chmod +x "$JADX_BIN"
           echo "$(dirname "$JADX_BIN")" >> "$GITHUB_PATH"
 
-          apktool --version
-          jadx --version
+          "$RUNNER_TEMP/chatbot-tools/apktool/apktool" --version
+          "$JADX_BIN" --version
 
       - name: Decompile APK to Java and Smali
         shell: bash
