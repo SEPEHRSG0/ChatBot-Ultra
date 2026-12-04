@@ -35,6 +35,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools,platforms;android-36,build-tools;36.0.0"
 
       - name: Download original APK and verify SHA-256
         env:
@@ -128,7 +130,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" >/dev/null
           BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           set +e
           apktool b "$RUNNER_TEMP/chatbot-apktool" -o build/ChatBot-base-unsigned.apk
