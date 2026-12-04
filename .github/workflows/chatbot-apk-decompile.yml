@@ -24,6 +24,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
+        env:
+          GIT_DEFAULT_HASH: sha256
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -112,7 +114,7 @@ jobs:
             echo "Version: 2.2.18 (versionCode 344)"
             echo "minSdk: 24 | targetSdk: 36"
             echo "Original SHA-256: $(cat input/original.sha256)"
-            echo "DEX files: $(find "$RUNNER_TEMP/chatbot-apktool" -maxdepth 1 -type d -name 'smali*' | wc -l)"
+            echo "DEX directories: $(find "$RUNNER_TEMP/chatbot-apktool" -maxdepth 1 -type d -name 'smali*' | wc -l)"
             echo "JADX package source files: $(find decompile-result/sources -type f | wc -l)"
             echo "Smali files: $(find decompile-result/smali -type f -name '*.smali' | wc -l)"
             echo "Decoded resource files: $(find decompile-result/resources -type f | wc -l)"
@@ -126,8 +128,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           set +e
           apktool b "$RUNNER_TEMP/chatbot-apktool" -o build/ChatBot-base-unsigned.apk
           BUILD_STATUS=$?
