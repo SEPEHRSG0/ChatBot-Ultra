@@ -78,7 +78,7 @@ jobs:
           chmod +x "$RUNNER_TEMP/chatbot-tools/apktool/apktool"
           echo "$RUNNER_TEMP/chatbot-tools/apktool" >> "$GITHUB_PATH"
 
-          JADX_URL="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -er '[.assets[] | select(.name | test("^jadx-.*[.]zip$"))][-1].browser_download_url')"
+          JADX_URL="$(curl -fsSL https://api.github.com/repos/skylot/jadx/releases/latest | jq -er '[.assets[] | select(.name | test("^jadx-[0-9].*[.]zip$"))][-1].browser_download_url')"
           curl -fL "$JADX_URL" -o "$RUNNER_TEMP/chatbot-tools/jadx/jadx.zip"
           mkdir -p "$RUNNER_TEMP/chatbot-tools/jadx/unpacked"
           unzip -q "$RUNNER_TEMP/chatbot-tools/jadx/jadx.zip" -d "$RUNNER_TEMP/chatbot-tools/jadx/unpacked"
